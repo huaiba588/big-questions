@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-180.png">
-  <link rel="stylesheet" href="./styles.css?v=8">
+  <link rel="stylesheet" href="./styles.css?v=9">
 </head>
 <body>
   <div id="app">
@@ -163,8 +163,6 @@
         </div>
         <div class="settings-card">
           <button class="settings-row" id="themeRow"><span>深色模式</span><b id="themeState">关</b></button>
-          <button class="settings-row" id="resetProgress"><span>重置全部进度</span><b>清空</b></button>
-          <button class="settings-row" id="resetEdits"><span>恢复原答案</span><b>恢复</b></button>
         </div>
         <div class="hero-note">进度只存在本机浏览器；换设备不会同步。</div>
       </section>
@@ -204,7 +202,14 @@
       <div class="modal-card">
         <div class="modal-top"><span class="chapter-chip" id="modalChapter">—</span><button class="icon-btn" data-close="modal">×</button></div>
         <h2 id="modalTerm">—</h2>
-        <div class="modal-answer-head"><span>参考答案</span><button class="text-btn" id="modalEditBtn">编辑答案</button></div>
+        <div class="modal-answer-head"><span>参考答案</span><div class="modal-head-actions"><button class="text-btn" id="modalEditTitleBtn">改题目</button><button class="text-btn" id="modalEditBtn">改答案</button></div></div>
+        <div class="modal-title-editor hidden" id="modalTitleEditor">
+          <input id="modalTitleInput" type="text" placeholder="修改题干">
+          <div class="modal-edit-actions">
+            <button class="secondary-btn" id="modalTitleCancel">取消</button>
+            <button class="primary-btn" id="modalTitleSave">保存题目</button>
+          </div>
+        </div>
         <div class="modal-answer" id="modalAnswer"></div>
         <div class="modal-editor hidden" id="modalEditor">
           <textarea id="modalEditInput" rows="8" placeholder="直接修改答案，保存后生效"></textarea>
@@ -213,7 +218,7 @@
             <button class="primary-btn" id="modalSaveBtn">保存修改</button>
           </div>
         </div>
-        <div class="modal-actions"><button class="secondary-btn" id="modalStar">☆ 收藏</button></div>
+        <div class="modal-actions"><button class="secondary-btn" id="modalStar">☆ 收藏</button><button class="danger-btn" id="modalDeleteBtn">删除题目</button></div>
       </div>
     </div>
 

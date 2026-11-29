@@ -10,13 +10,13 @@
   const addDays = n => { const d=new Date(); d.setDate(d.getDate()+n); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
   const escapeHtml = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-  const defaultState = () => ({progress:{},plans:{},custom:{},favorites:[],settings:{dark:false,dailyTerm:20,dailyBrief:7,dailyEssay:3,dailyComp:2}});
+  const defaultState = () => ({progress:{},plans:{},custom:{},titles:{},deleted:[],favorites:[],settings:{dark:false,dailyTerm:20,dailyBrief:7,dailyEssay:3,dailyComp:2}});
   const quotas = () => ({简答:Math.max(0,Number(state.settings.dailyBrief)||0),论述:Math.max(0,Number(state.settings.dailyEssay)||0),综合:Math.max(0,Number(state.settings.dailyComp)||0)});
   function load() {
     try {
       const raw=localStorage.getItem(KEY); if(!raw) return defaultState();
       const p=JSON.parse(raw), b=defaultState();
-      return {...b,...p,progress:p.progress||{},plans:p.plans||{},custom:p.custom||{},favorites:p.favorites||[],settings:{...b.settings,...(p.settings||{})}};
+      return {...b,...p,progress:p.progress||{},plans:p.plans||{},custom:p.custom||{},titles:p.titles||{},deleted:p.deleted||[],favorites:p.favorites||[],settings:{...b.settings,...(p.settings||{})}};
     } catch(e){ return defaultState(); }
   }
   let state=load();
@@ -29,8 +29,9 @@
 
   const save=()=>{ try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){toast('保存失败，存储空间可能已满');} };
   const subjectData = s => DATA[s];
-  const items = (s,m) => m==='term' ? DATA[s].terms : DATA[s].bigs;
+  const items = (s,m) => (m==='term' ? DATA[s].terms : DATA[s].bigs).filter(x=>!state.deleted.includes(x.id));
   const byId = (s,m,id) => items(s,m).find(x=>x.id===id);
+  const displayName = x => (state.titles && state.titles[x.id]) || x.term || x.title || '';
   const keyOf = (s,m) => `${s}:${m}`;
   const planOf = (s,m) => state.plans[keyOf(s,m)];
   const progressOf = id => state.progress[id];
@@ -61,7 +62,7 @@
     $('#brandText').textContent=s;
     $('#subjKicker').textContent=`${s} · 四川农业大学 086200`;
     $('#subjTitle').textContent=SUBJECT_NAMES[s];
-    const t=DATA[s].terms, b=DATA[s].bigs;
+    const t=items(s,'term'), b=items(s,'big');
     $('#termMeta').textContent=`${t.length} 个 · 每天 ${state.settings.dailyTerm} 个 · 7 个一组`;
     const q=quotas();
     $('#bigMeta').textContent=`简答 ${q.简答} · 论述 ${q.论述}${q.综合?` · 综合 ${q.综合}`:''} · 共 ${b.length} 题`;
@@ -113,13 +114,13 @@
   }
 
   function makeTermPlan(s){
-    const pool=DATA[s].terms;
+    const pool=items(s,'term');
     const review=pool.filter(x=>isDue(progressOf(x.id))).sort((a,b)=>(progressOf(a.id)?.due||'').localeCompare(progressOf(b.id)?.due||'')||idNum(a)-idNum(b));
     const fresh=pool.filter(x=>!progressOf(x.id)).sort((a,b)=>categoryRank(a)-categoryRank(b)||idNum(a)-idNum(b)).slice(0,Math.max(0,Number(state.settings.dailyTerm)||0));
     return {subject:s,module:'term',date:todayKey(),reviewIds:review.map(x=>x.id),reviewIndex:0,newIds:fresh.map(x=>x.id),newIndex:0,groupStart:0,passed:[],retry:[],retryActive:false,sinceRetry:0,summary:null};
   }
   function makeBigPlan(s){
-    const pool=DATA[s].bigs;
+    const pool=items(s,'big');
     const review=pool.filter(x=>isDue(progressOf(x.id))).sort((a,b)=>(progressOf(a.id)?.due||'').localeCompare(progressOf(b.id)?.due||'')||idNum(a)-idNum(b));
     const q=quotas();
     const fresh=pool.filter(x=>!progressOf(x.id));
@@ -147,7 +148,10 @@
   function getCurrent(){
     const plan=planOf(subject,module);
     if(!plan || plan.summary) return null;
+    while(plan.reviewIndex<plan.reviewIds.length && !byId(subject,module,plan.reviewIds[plan.reviewIndex])) plan.reviewIndex++;
     if(plan.reviewIndex<plan.reviewIds.length) return {item:byId(subject,module,plan.reviewIds[plan.reviewIndex]),kind:'review'};
+    while(plan.retry.length && !byId(subject,module,plan.retry[0])) plan.retry.shift();
+    while(plan.newIndex<plan.newIds.length && !byId(subject,module,plan.newIds[plan.newIndex])) plan.newIndex++;
     if(module==='term'){
       const retryReady = plan.groupStart>0 || plan.newIds.length===0;
       if(plan.retry.length && retryReady && (plan.sinceRetry>=ROLLING_GAP || plan.newIndex>=plan.newIds.length)) return {item:byId(subject,module,plan.retry[0]),kind:'retry'};
@@ -216,7 +220,7 @@
     $('#studyProgressBar').style.width=`${pp.total?Math.round(pp.done/pp.total*100):0}%`;
     $('#studyMode').textContent=currentKind==='review'?'复习':currentKind==='retry'?'补练 · 必须通过':(module==='term'?'新词':'新题');
     $('#studyChapter').textContent=module==='term'?(currentItem.chapter||'名解'):`${currentItem.type} · ${currentItem.score}分`;
-    $('#studyTerm').textContent=module==='term'?currentItem.term:`${currentItem.title}`;
+    $('#studyTerm').textContent=displayName(currentItem);
     const fp=progressOf(currentItem.id);
     const firstGood=fp&&(fp.firstRating==='记得'||fp.firstRating==='熟记');
     const firstBad=fp&&(fp.firstRating==='陌生'||fp.firstRating==='模糊');
@@ -272,11 +276,11 @@
     const plan=planOf(subject,module); if(!plan?.summary){ renderStudy(); return; }
     showScreen('study'); $('#studyArea').classList.add('hidden'); $('#studyEmpty').classList.add('hidden');
     $('#summary').classList.remove('hidden');
-    $('#summaryList').innerHTML=plan.summary.ids.map(id=>{
+    $('#summaryList').innerHTML=plan.summary.ids.filter(id=>byId(subject,'term',id)).map(id=>{
       const t=byId(subject,'term',id), p=progressOf(id), fail=p&&(p.firstRating==='陌生'||p.firstRating==='模糊');
-      return `<div class="summary-item"><div class="summary-term ${fail?'term-fail':''}">${escapeHtml(t.term)}${fail?'<span class="fail-tag">需重练</span>':''}</div><button class="summary-answer covered" data-summary-id="${id}">${escapeHtml(t.answer)}</button></div>`;
+      return `<div class="summary-item"><div class="summary-term ${fail?'term-fail':''}">${escapeHtml(displayName(t))}${fail?'<span class="fail-tag">需重练</span>':''}</div><button class="summary-answer covered" data-summary-id="${id}">${escapeHtml(t.answer)}</button></div>`;
     }).join('');
-    $('#summaryCount').textContent=`${plan.summary.ids.length} 个`;
+    $('#summaryCount').textContent=`${plan.summary.ids.filter(id=>byId(subject,'term',id)).length} 个`;
     $('#summaryContinue').textContent=plan.newIndex<plan.newIds.length?'继续学新词':'继续补练';
   }
 
@@ -295,7 +299,7 @@
     else if(currentLearn==='past') list=list.filter(x=>progressOf(x.id) && progressOf(x.id).last!==todayKey());
     else if(currentLearn==='new') list=list.filter(x=>!progressOf(x.id));
     const q=($('#searchInput').value||'').trim().toLowerCase();
-    const filtered=q?list.filter(x=>((x.term||x.title||'')+(x.answer||'')+(x.full?JSON.stringify(x.full):'')).toLowerCase().includes(q)):list;
+    const filtered=q?list.filter(x=>((displayName(x))+(x.answer||'')+(x.full?JSON.stringify(x.full):'')).toLowerCase().includes(q)):list;
     $('#libKicker').textContent=`${subject} · ${module==='term'?'名词解释':'大题'}`;
     $('#libTitle').textContent=module==='term'?'名词解释题库':'大题题库';
     $('#libraryCount').textContent=`${filtered.length} 条`;
@@ -304,28 +308,81 @@
       const firstGood=p&&(p.firstRating==='记得'||p.firstRating==='熟记');
       const firstBad=p&&(p.firstRating==='陌生'||p.firstRating==='模糊');
       const learn=p?(p.last===todayKey()?'今天已学':'以往学过'):'未学习';
-      return `<button class="term-item" data-lib-id="${x.id}"><span class="status-dot ${dot}"></span><span class="term-left"><span class="term-name ${firstGood?'first-good':firstBad?'first-bad':''}">${escapeHtml(x.term||x.title)}${state.custom[x.id]?'<span class="custom-tag">已改</span>':''}</span><span class="term-sub">${escapeHtml(learn)} · ${escapeHtml(x.category)}${x.type?` · ${x.type} ${x.score}分`:''}</span></span><span style="color:var(--muted)">›</span></button>`;
+      return `<button class="term-item" data-lib-id="${x.id}"><span class="status-dot ${dot}"></span><span class="term-left"><span class="term-name ${firstGood?'first-good':firstBad?'first-bad':''}">${escapeHtml(displayName(x))}${state.custom[x.id]?'<span class="custom-tag">已改</span>':''}</span><span class="term-sub">${escapeHtml(learn)} · ${escapeHtml(x.category)}${x.type?` · ${x.type} ${x.score}分`:''}</span></span><span style="color:var(--muted)">›</span></button>`;
     }).join('') || '<div class="empty-list">没有匹配内容。</div>';
   }
 
   function openModal(id){
     const item=byId(subject,module,id); if(!item) return;
     $('#modalChapter').textContent=item.category;
-    $('#modalTerm').textContent=item.term||item.title;
+    $('#modalTerm').textContent=displayName(item);
     $('#modalAnswer').innerHTML=answerHtml(item);
     $('#modalAnswer').classList.remove('hidden');
     $('#modalEditor').classList.add('hidden');
+    $('#modalTitleEditor').classList.add('hidden');
     modalId=id;
     $('#modalStar').textContent=state.favorites.includes(id)?'★ 已收藏':'☆ 收藏';
     $('#modal').classList.remove('hidden'); document.body.style.overflow='hidden';
   }
   function closeModal(){ $('#modal').classList.add('hidden'); document.body.style.overflow=''; modalId=null; }
 
+  function editModalTitle(){
+    const item=modalId?byId(subject,module,modalId):null;
+    if(!item) return;
+    $('#modalTitleInput').value=displayName(item);
+    $('#modalTitleEditor').classList.remove('hidden');
+    $('#modalAnswer').classList.add('hidden');
+    $('#modalEditor').classList.add('hidden');
+    $('#modalTitleInput').focus();
+  }
+
+  function saveModalTitle(){
+    const item=modalId?byId(subject,module,modalId):null;
+    if(!item) return;
+    const text=($('#modalTitleInput').value||'').trim();
+    if(!text) return toast('题目不能为空');
+    state.titles[item.id]=text; save();
+    $('#modalTerm').textContent=text;
+    $('#modalTitleEditor').classList.add('hidden');
+    $('#modalAnswer').classList.remove('hidden');
+    if(currentItem && currentItem.id===item.id) $('#studyTerm').textContent=text;
+    renderLibrary();
+    toast('题目已保存');
+  }
+
+  function removeItemFromPlans(id){
+    Object.values(state.plans).forEach(p=>{
+      if(!p) return;
+      const oldReview=p.reviewIds||[];
+      p.reviewIds=oldReview.filter(x=>x!==id);
+      p.reviewIndex=Math.min(p.reviewIndex||0,oldReview.slice(0,p.reviewIndex||0).filter(x=>x!==id).length);
+      const oldNew=p.newIds||[];
+      p.newIds=oldNew.filter(x=>x!==id);
+      p.newIndex=Math.min(p.newIndex||0,oldNew.slice(0,p.newIndex||0).filter(x=>x!==id).length);
+      p.retry=(p.retry||[]).filter(x=>x!==id);
+      p.passed=(p.passed||[]).filter(x=>x!==id);
+      if(p.summary) p.summary.ids=(p.summary.ids||[]).filter(x=>x!==id);
+    });
+  }
+
+  function deleteModalItem(){
+    const item=modalId?byId(subject,module,modalId):null;
+    if(!item) return;
+    if(!confirm(`删除这道题？\n\n${displayName(item)}`)) return;
+    if(!state.deleted.includes(item.id)) state.deleted.push(item.id);
+    delete state.custom[item.id]; delete state.titles[item.id]; delete state.progress[item.id];
+    state.favorites=state.favorites.filter(x=>x!==item.id);
+    removeItemFromPlans(item.id);
+    save(); closeModal(); renderLibrary();
+    toast('题目已删除');
+  }
+
   function editModalAnswer(){
     const item=modalId?byId(subject,module,modalId):null;
     if(!item) return;
     $('#modalEditInput').value=state.custom[item.id]||plainAnswer(item);
     $('#modalAnswer').classList.add('hidden');
+    $('#modalTitleEditor').classList.add('hidden');
     $('#modalEditor').classList.remove('hidden');
     $('#modalEditInput').focus();
   }
@@ -389,8 +446,8 @@
     const out={
       subject,
       exportedAt:new Date().toISOString(),
-      terms:src.terms.map(x=>({...x,answer:state.custom[x.id]||x.answer,isEdited:!!state.custom[x.id]})),
-      bigs:src.bigs.map(x=>({...x,custom:state.custom[x.id]||'',isEdited:!!state.custom[x.id]}))
+      terms:items(subject,'term').map(x=>({...x,term:displayName(x),answer:state.custom[x.id]||x.answer,isEdited:!!state.custom[x.id]})),
+      bigs:items(subject,'big').map(x=>({...x,title:displayName(x),custom:state.custom[x.id]||'',isEdited:!!state.custom[x.id]}))
     };
     downloadJSON(`${subject}_题库_含修改_${todayKey()}.json`,out);
     toast(`已导出 ${subject} 题库`);
@@ -409,7 +466,8 @@
         const obj=JSON.parse(String(reader.result||''));
         const st=obj.state||obj;
         if(!st||typeof st!=='object'||!st.progress) throw new Error('bad');
-        state=st; save(); toast('导入成功，正在刷新');
+        state={...defaultState(),...st,progress:st.progress||{},plans:st.plans||{},custom:st.custom||{},titles:st.titles||{},deleted:st.deleted||[],favorites:st.favorites||[],settings:{...defaultState().settings,...(st.settings||{})}};
+        save(); toast('导入成功，正在刷新');
         setTimeout(()=>location.reload(),500);
       }catch(e){ toast('导入失败：文件格式不对'); }
     };
@@ -453,8 +511,6 @@
         toast('已保存，从下一次新计划生效');
       });
     });
-    $('#resetProgress').addEventListener('click',()=>{ if(confirm('清空全部学习进度？不可恢复')){ state.progress={}; state.plans={}; save(); toast('进度已清空'); renderDash(); } });
-    $('#resetEdits').addEventListener('click',()=>{ state.custom={}; save(); toast('答案已恢复'); });
     $$('.tab').forEach(t=>t.addEventListener('click',()=>{
       const n=t.dataset.goto;
       if(n==='home') showScreen('home');
@@ -468,6 +524,10 @@
     $('#modal').addEventListener('click',e=>{ if(e.target.closest('[data-close="modal"]')) closeModal(); });
     $('#modalStar').addEventListener('click',()=>{ if(!modalId)return; const i=state.favorites.indexOf(modalId); if(i>=0)state.favorites.splice(i,1); else state.favorites.push(modalId); save(); $('#modalStar').textContent=state.favorites.includes(modalId)?'★ 已收藏':'☆ 收藏'; });
     $('#modalEditBtn').addEventListener('click',editModalAnswer);
+    $('#modalEditTitleBtn').addEventListener('click',editModalTitle);
+    $('#modalTitleSave').addEventListener('click',saveModalTitle);
+    $('#modalTitleCancel').addEventListener('click',()=>{ $('#modalTitleEditor').classList.add('hidden'); $('#modalAnswer').classList.remove('hidden'); });
+    $('#modalDeleteBtn').addEventListener('click',deleteModalItem);
     $('#modalSaveBtn').addEventListener('click',saveModalAnswer);
     $('#modalRestoreBtn').addEventListener('click',restoreModalAnswer);
     bindGestures();
