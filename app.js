@@ -257,7 +257,7 @@
     $('#revealBtn').classList.remove('hidden');
     $('#draft').classList.remove('hidden');
     $('#draft').value='';
-    $('#starBtn').textContent=state.favorites.includes(currentItem.id)?'✳':'☆';
+    $('#starBtn').textContent=state.favorites.includes(currentItem.id)?'★':'☆';
   }
 
   function reveal(){ if(!getCurrent()) return; $('#answerBox').classList.remove('hidden'); $('#rating').classList.remove('hidden'); $('#revealBtn').classList.add('hidden'); $('#draft').classList.add('hidden'); }
@@ -332,7 +332,7 @@
 
   function renderLibrary(){
     let list=items(subject,module);
-    if(currentCat==='marked') list=list.filter(x=>state.favorites.includes(x.id));
+    if(currentCat==='favorites') list=list.filter(x=>state.favorites.includes(x.id));
     else if(currentCat!=='all') list=list.filter(x=>x.category===currentCat);
     if(currentLearn==='today') list=list.filter(x=>progressOf(x.id)?.last===todayKey());
     else if(currentLearn==='past') list=list.filter(x=>progressOf(x.id) && progressOf(x.id).last!==todayKey());
@@ -343,15 +343,15 @@
     $('#libTitle').textContent=module==='term'?'名词解释题库':'大题题库';
     $('#libraryCount').textContent=`${filtered.length} 条`;
     const markedCount=items(subject,module).filter(x=>state.favorites.includes(x.id)).length;
-    const markChip=document.querySelector('#catChips [data-cat="marked"]');
-    if(markChip) markChip.textContent=`✳ 标记 ${markedCount}`;
+    const markChip=document.querySelector('#catChips [data-cat="favorites"]');
+    if(markChip) markChip.textContent=`★ 收藏 ${markedCount}`;
     $('#libraryList').innerHTML=filtered.map(x=>{
       const p=progressOf(x.id), dot=p?.status==='mastered'?'mastered':p?'learning':'';
       const firstGood=p&&(p.firstRating==='记得'||p.firstRating==='熟记');
       const firstBad=p&&(p.firstRating==='陌生'||p.firstRating==='模糊');
       const learn=p?(p.last===todayKey()?'今天已学':'以往学过'):'未学习';
-      return `<button class="term-item" data-lib-id="${x.id}"><span class="status-dot ${dot}"></span><span class="term-left"><span class="term-name ${firstGood?'first-good':firstBad?'first-bad':''}">${state.favorites.includes(x.id)?'<span class="mark-tag">✳</span>':''}${escapeHtml(displayName(x))}${state.custom[x.id]?'<span class="custom-tag">已改</span>':''}</span><span class="term-sub">${escapeHtml(learn)} · ${escapeHtml(x.category)}${x.type?` · ${x.type} ${x.score}分`:''}</span></span><span style="color:var(--muted)">›</span></button>`;
-    }).join('') || `<div class="empty-list">${currentCat==='marked'?'当前科目/模块没有标记题目。标记按“科目 + 名解/大题”分开显示。':'没有匹配内容。'}</div>`;
+      return `<button class="term-item" data-lib-id="${x.id}"><span class="status-dot ${dot}"></span><span class="term-left"><span class="term-name ${firstGood?'first-good':firstBad?'first-bad':''}">${state.favorites.includes(x.id)?'<span class="mark-tag">★</span>':''}${escapeHtml(displayName(x))}${state.custom[x.id]?'<span class="custom-tag">已改</span>':''}</span><span class="term-sub">${escapeHtml(learn)} · ${escapeHtml(x.category)}${x.type?` · ${x.type} ${x.score}分`:''}</span></span><span style="color:var(--muted)">›</span></button>`;
+    }).join('') || `<div class="empty-list">${currentCat==='favorites'?'当前科目/模块没有收藏题目。收藏按“科目 + 名解/大题”分开显示。':'没有匹配内容。'}</div>`;
   }
 
   function openModal(id){
@@ -363,7 +363,7 @@
     $('#modalEditor').classList.add('hidden');
     $('#modalTitleEditor').classList.add('hidden');
     modalId=id;
-    $('#modalStar').textContent=state.favorites.includes(id)?'✳ 已标记':'✳ 标记';
+    $('#modalStar').textContent=state.favorites.includes(id)?'★ 已收藏':'★ 收藏';
     $('#modal').classList.remove('hidden'); document.body.style.overflow='hidden';
   }
   function closeModal(){ $('#modal').classList.add('hidden'); document.body.style.overflow=''; modalId=null; }
@@ -597,7 +597,7 @@
     $('#learnChips').addEventListener('click',e=>{ const c=e.target.closest('.chip'); if(!c)return; currentLearn=c.dataset.learn; $$('.chip',$('#learnChips')).forEach(x=>x.classList.toggle('active',x===c)); renderLibrary(); });
     $('#libraryList').addEventListener('click',e=>{ const b=e.target.closest('[data-lib-id]'); if(b) openModal(b.dataset.libId); });
     $('#modal').addEventListener('click',e=>{ if(e.target.closest('[data-close="modal"]')) closeModal(); });
-    $('#modalStar').addEventListener('click',()=>{ if(!modalId)return; const i=state.favorites.indexOf(modalId); if(i>=0)state.favorites.splice(i,1); else state.favorites.push(modalId); save(); $('#modalStar').textContent=state.favorites.includes(modalId)?'✳ 已标记':'✳ 标记'; renderLibrary(); });
+    $('#modalStar').addEventListener('click',()=>{ if(!modalId)return; const i=state.favorites.indexOf(modalId); if(i>=0)state.favorites.splice(i,1); else state.favorites.push(modalId); save(); $('#modalStar').textContent=state.favorites.includes(modalId)?'★ 已收藏':'★ 收藏'; renderLibrary(); });
     $('#addQuestionBtn').addEventListener('click',openAddQuestion);
     $('#addSaveBtn').addEventListener('click',saveAddQuestion);
     $('#addModal').addEventListener('click',e=>{ if(e.target.closest('[data-close="addModal"]')) closeAddQuestion(); });
