@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-180.png">
-  <link rel="stylesheet" href="./styles.css?v=9">
+  <link rel="stylesheet" href="./styles.css?v=11">
 </head>
 <body>
   <div id="app">
@@ -78,6 +78,12 @@
             <div class="today-row"><span>已完成</span><b id="dashPassed">0</b></div>
           </div>
         </div>
+        <div class="dash-progress">
+          <div class="dash-progress-head"><span>今日复习</span><b id="reviewProgressText">0 / 0</b></div>
+          <div class="progress-track"><div class="progress-fill" id="reviewProgressBar"></div></div>
+          <div class="dash-progress-head"><span>今日学习</span><b id="newProgressText">0 / 0</b></div>
+          <div class="progress-track"><div class="progress-fill" id="newProgressBar"></div></div>
+        </div>
         <div class="start-actions">
           <button class="primary-btn" id="startBtn">开始今日学习 →</button>
           <button class="secondary-btn" id="reviewBtn">复习</button>
@@ -127,11 +133,13 @@
 
       <section class="screen" id="screen-library">
         <div class="page-head"><div><div class="hero-kicker" id="libKicker">题库</div><h1 id="libTitle">题库</h1></div><span class="muted" id="libraryCount">0</span></div>
+        <div class="library-tools"><button class="secondary-btn" id="addQuestionBtn">＋ 添加题目</button></div>
         <div class="search-wrap"><span class="search-icon">⌕</span><input id="searchInput" placeholder="搜索题目 / 关键词"></div>
         <div class="chips" id="catChips">
           <button class="chip active" data-cat="all">全部</button>
           <button class="chip" data-cat="重点">重点</button>
           <button class="chip" data-cat="了解">了解</button>
+          <button class="chip" data-cat="marked">✳ 标记</button>
         </div>
         <div class="chips" id="learnChips">
           <button class="chip active" data-learn="all">全部进度</button>
@@ -176,8 +184,8 @@
 
     <div class="summary hidden" id="summary">
       <div class="summary-card">
-        <div class="summary-head"><div><div class="summary-kicker">本组小结</div><h2>这 7 个词，先过一遍</h2></div><span class="summary-count" id="summaryCount">7 个</span></div>
-        <p class="summary-tip">点答案显示，再点遮住；长按答案可编辑。红色词会在后面滚动回插，不挡新词。</p>
+        <div class="summary-head"><div><div class="summary-kicker" id="summaryKicker">本组小结</div><h2 id="summaryTitle">这 7 个，先过一遍</h2></div><span class="summary-count" id="summaryCount">7 个</span></div>
+        <p class="summary-tip" id="summaryTip">点答案显示，再点遮住；长按答案可编辑。红色内容会在后面滚动回插，不挡新内容。</p>
         <div class="summary-list" id="summaryList"></div>
         <button class="primary-btn wide" id="summaryContinue">继续下一组</button>
       </div>
@@ -218,7 +226,32 @@
             <button class="primary-btn" id="modalSaveBtn">保存修改</button>
           </div>
         </div>
-        <div class="modal-actions"><button class="secondary-btn" id="modalStar">☆ 收藏</button><button class="danger-btn" id="modalDeleteBtn">删除题目</button></div>
+        <div class="modal-actions"><button class="secondary-btn" id="modalStar">☆ 收藏</button><button class="secondary-btn" id="modalMark">✳ 标记</button><button class="danger-btn" id="modalDeleteBtn">删除题目</button></div>
+      </div>
+    </div>
+
+    <div class="modal hidden" id="addModal">
+      <div class="modal-backdrop" data-close="addModal"></div>
+      <div class="modal-card">
+        <div class="modal-top"><span class="chapter-chip" id="addKicker">我的添加</span><button class="icon-btn" data-close="addModal">×</button></div>
+        <h2 id="addTitleLabel">添加题目</h2>
+        <input id="addTitleInput" class="add-input" type="text" placeholder="题干 / 名词">
+        <textarea id="addAnswerInput" class="add-textarea" rows="7" placeholder="参考答案（换行、编号都会原样保留）"></textarea>
+        <div class="add-row">
+          <label>分类
+            <select id="addCategory"><option value="重点">重点</option><option value="了解">了解</option></select>
+          </label>
+          <label id="addTypeWrap">题型
+            <select id="addType"><option value="简答">简答</option><option value="论述">论述</option><option value="综合">综合</option></select>
+          </label>
+          <label id="addScoreWrap">分值
+            <input id="addScore" type="number" min="0" max="100" value="10">
+          </label>
+        </div>
+        <div class="modal-edit-actions">
+          <button class="secondary-btn" data-close="addModal">取消</button>
+          <button class="primary-btn" id="addSaveBtn">保存到题库</button>
+        </div>
       </div>
     </div>
 

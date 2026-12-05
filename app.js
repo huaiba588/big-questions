@@ -8,15 +8,17 @@
   const SUBJECT_NAMES = {344:'344 风景园林基础', 857:'857 园林生态学'};
   const todayKey = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
   const addDays = n => { const d=new Date(); d.setDate(d.getDate()+n); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+  const yesterdayKey = () => addDays(-1);
+  const REVIEW_CAP = {term:30, big:15};
   const escapeHtml = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-  const defaultState = () => ({progress:{},plans:{},custom:{},titles:{},deleted:[],favorites:[],settings:{dark:false,dailyTerm:20,dailyBrief:7,dailyEssay:3,dailyComp:2}});
+  const defaultState = () => ({progress:{},plans:{},custom:{},titles:{},deleted:[],extra:{},marked:[],favorites:[],settings:{dark:false,dailyTerm:20,dailyBrief:7,dailyEssay:3,dailyComp:2}});
   const quotas = () => ({简答:Math.max(0,Number(state.settings.dailyBrief)||0),论述:Math.max(0,Number(state.settings.dailyEssay)||0),综合:Math.max(0,Number(state.settings.dailyComp)||0)});
   function load() {
     try {
       const raw=localStorage.getItem(KEY); if(!raw) return defaultState();
       const p=JSON.parse(raw), b=defaultState();
-      return {...b,...p,progress:p.progress||{},plans:p.plans||{},custom:p.custom||{},titles:p.titles||{},deleted:p.deleted||[],favorites:p.favorites||[],settings:{...b.settings,...(p.settings||{})}};
+      return {...b,...p,progress:p.progress||{},plans:p.plans||{},custom:p.custom||{},titles:p.titles||{},deleted:p.deleted||[],extra:p.extra||{},marked:p.marked||[],favorites:p.favorites||[],settings:{...b.settings,...(p.settings||{})}};
     } catch(e){ return defaultState(); }
   }
   let state=load();
@@ -29,7 +31,11 @@
 
   const save=()=>{ try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){toast('保存失败，存储空间可能已满');} };
   const subjectData = s => DATA[s];
-  const items = (s,m) => (m==='term' ? DATA[s].terms : DATA[s].bigs).filter(x=>!state.deleted.includes(x.id));
+  const items = (s,m) => {
+    const base = (m==='term' ? DATA[s].terms : DATA[s].bigs).filter(x=>!state.deleted.includes(x.id));
+    const extra = ((state.extra && state.extra[`${s}:${m}`]) || []).filter(x=>!state.deleted.includes(x.id));
+    return base.concat(extra);
+  };
   const byId = (s,m,id) => items(s,m).find(x=>x.id===id);
   const displayName = x => (state.titles && state.titles[x.id]) || x.term || x.title || '';
   const keyOf = (s,m) => `${s}:${m}`;
@@ -54,6 +60,10 @@
   function renderHome(){
     subject='857'; module='term';
     $('#brandText').textContent='344/857';
+    ['857','344'].forEach(s=>{
+      const card=document.querySelector(`.subject-card[data-subject="${s}"] .subject-meta`);
+      if(card) card.textContent=`名解 ${items(s,'term').length} · 大题 ${items(s,'big').length}`;
+    });
     showScreen('home');
   }
 
@@ -103,25 +113,38 @@
     $('#dashMastered').textContent=mastered;
     $('#dashDueCard').textContent=due;
     $('#dashSummary').textContent=`已学 ${learned} / ${items(subject,module).length}`;
-    if(module==='term') $('#dashNote').textContent=`每天 ${state.settings.dailyTerm} 个新词；7 个一组；先清复习，再学新词；错词滚动回插`;
+    const reviewTotal=plan?plan.reviewIds.length:0, reviewDone=plan?Math.min(plan.reviewIndex||0,reviewTotal):0;
+    const newTotal=plan?plan.newIds.length:0, newDone=plan?Math.min(plan.newIndex||0,newTotal):0;
+    $('#reviewProgressText').textContent=`${reviewDone} / ${reviewTotal}`;
+    $('#reviewProgressBar').style.width=`${reviewTotal?Math.round(reviewDone/reviewTotal*100):0}%`;
+    $('#newProgressText').textContent=`${newDone} / ${newTotal}`;
+    $('#newProgressBar').style.width=`${newTotal?Math.round(newDone/newTotal*100):0}%`;
+    if(module==='term') $('#dashNote').textContent=`每天 ${state.settings.dailyTerm} 个新词；7 个一组；先清复习（本轮上限 ${REVIEW_CAP.term} 个），再学新词；错词滚动回插`;
     else {
       const q=quotas();
-      $('#dashNote').textContent=`先清复习，再学新题：简答 ${q.简答} · 论述 ${q.论述}${q.综合?` · 综合 ${q.综合}`:''}`;
+      $('#dashNote').textContent=`先清复习（本轮上限 ${REVIEW_CAP.big} 题），再学新题：简答 ${q.简答} · 论述 ${q.论述}${q.综合?` · 综合 ${q.综合}`:''}`;
     }
     if(plan?.summary) $('#startBtn').textContent='继续本组总结 →';
     else if(pp.total && pp.done<pp.total) $('#startBtn').textContent='继续今日学习 →';
     else $('#startBtn').textContent='开始今日学习 →';
   }
 
+  function reviewQueue(s,m){
+    return items(s,m).filter(x=>isDue(progressOf(x.id))).sort((a,b)=>{
+      const ay=progressOf(a.id)?.due===yesterdayKey()?0:1;
+      const by=progressOf(b.id)?.due===yesterdayKey()?0:1;
+      return ay-by || idNum(a)-idNum(b);
+    }).slice(0,REVIEW_CAP[m]);
+  }
   function makeTermPlan(s){
     const pool=items(s,'term');
-    const review=pool.filter(x=>isDue(progressOf(x.id))).sort((a,b)=>(progressOf(a.id)?.due||'').localeCompare(progressOf(b.id)?.due||'')||idNum(a)-idNum(b));
+    const review=reviewQueue(s,'term');
     const fresh=pool.filter(x=>!progressOf(x.id)).sort((a,b)=>categoryRank(a)-categoryRank(b)||idNum(a)-idNum(b)).slice(0,Math.max(0,Number(state.settings.dailyTerm)||0));
-    return {subject:s,module:'term',date:todayKey(),reviewIds:review.map(x=>x.id),reviewIndex:0,newIds:fresh.map(x=>x.id),newIndex:0,groupStart:0,passed:[],retry:[],retryActive:false,sinceRetry:0,summary:null};
+    return {subject:s,module:'term',date:todayKey(),reviewIds:review.map(x=>x.id),reviewIndex:0,reviewGroupStart:0,newIds:fresh.map(x=>x.id),newIndex:0,groupStart:0,passed:[],retry:[],retryActive:false,sinceRetry:0,summary:null};
   }
   function makeBigPlan(s){
     const pool=items(s,'big');
-    const review=pool.filter(x=>isDue(progressOf(x.id))).sort((a,b)=>(progressOf(a.id)?.due||'').localeCompare(progressOf(b.id)?.due||'')||idNum(a)-idNum(b));
+    const review=reviewQueue(s,'big');
     const q=quotas();
     const fresh=pool.filter(x=>!progressOf(x.id));
     const picked=[];
@@ -136,7 +159,7 @@
         picked.push(...know.slice(0,need).map(x=>x.id));
       }
     });
-    return {subject:s,module:'big',date:todayKey(),reviewIds:review.map(x=>x.id),reviewIndex:0,newIds:picked,newIndex:0,passed:[],retry:[],retryActive:false,summary:null};
+    return {subject:s,module:'big',date:todayKey(),reviewIds:review.map(x=>x.id),reviewIndex:0,reviewGroupStart:0,newIds:picked,newIndex:0,passed:[],retry:[],retryActive:false,summary:null};
   }
   function ensurePlan(){
     const existing=planOf(subject,module);
@@ -166,13 +189,15 @@
 
   function answerHtml(item){
     const custom=state.custom[item.id];
-    if(custom) return `<div>${escapeHtml(custom)}</div>`;
-    if(module==='term') return `<div>${escapeHtml(item.answer)}</div>`;
+    if(custom) return `<div class="prewrap">${escapeHtml(custom)}</div>`;
+    if(module==='term') return `<div class="prewrap">${escapeHtml(item.answer)}</div>`;
+    if(item.answer && (!item.full || !item.full.length)) return `<div class="prewrap">${escapeHtml(item.answer)}</div>`;
     return (item.full||[]).map(s=>`<div class="ans-point"><b>${escapeHtml(s.h)}：</b>${escapeHtml(s.t)}</div>`).join('') + (item.pit?`<div class="ans-pit">易漏：${escapeHtml(item.pit)}</div>`:'');
   }
   function plainAnswer(item){
     if(state.custom[item.id]) return state.custom[item.id];
     if(module==='term') return item.answer;
+    if(item.answer && (!item.full || !item.full.length)) return item.answer;
     return (item.full||[]).map(s=>`${s.h}：${s.t}`).join('\n') + (item.pit?`\n易漏：${item.pit}`:'');
   }
 
@@ -253,6 +278,11 @@
     if(cur.kind==='review'){
       plan.reviewIndex++;
       if(!pass){ plan.retry.push(item.id); plan.sinceRetry=0; }
+      const rs=plan.reviewGroupStart||0;
+      if(plan.reviewIndex-rs>=GROUP || plan.reviewIndex===plan.reviewIds.length){
+        const ids=plan.reviewIds.slice(rs,plan.reviewIndex);
+        if(ids.length){ plan.summary={ids,kind:'review'}; plan.reviewGroupStart=plan.reviewIndex; }
+      }
     } else if(cur.kind==='retry'){
       const at=plan.retry.indexOf(item.id);
       if(at>=0) plan.retry.splice(at,1);
@@ -265,7 +295,7 @@
       if(module==='term') plan.sinceRetry=(plan.sinceRetry||0)+1;
       if(module==='term' && (plan.newIndex-plan.groupStart>=GROUP || plan.newIndex===plan.newIds.length)){
         const ids=plan.newIds.slice(plan.groupStart,Math.min(plan.groupStart+GROUP,plan.newIds.length));
-        plan.summary={ids}; plan.groupStart=plan.newIndex;
+        plan.summary={ids,kind:'new'}; plan.groupStart=plan.newIndex;
       }
     }
     save();
@@ -276,12 +306,19 @@
     const plan=planOf(subject,module); if(!plan?.summary){ renderStudy(); return; }
     showScreen('study'); $('#studyArea').classList.add('hidden'); $('#studyEmpty').classList.add('hidden');
     $('#summary').classList.remove('hidden');
-    $('#summaryList').innerHTML=plan.summary.ids.filter(id=>byId(subject,'term',id)).map(id=>{
-      const t=byId(subject,'term',id), p=progressOf(id), fail=p&&(p.firstRating==='陌生'||p.firstRating==='模糊');
-      return `<div class="summary-item"><div class="summary-term ${fail?'term-fail':''}">${escapeHtml(displayName(t))}${fail?'<span class="fail-tag">需重练</span>':''}</div><button class="summary-answer covered" data-summary-id="${id}">${escapeHtml(t.answer)}</button></div>`;
+    const kind=plan.summary.kind||'new';
+    const ids=plan.summary.ids.filter(id=>byId(subject,module,id));
+    $('#summaryKicker').textContent=kind==='review'?'本组复习小结':'本组小结';
+    $('#summaryTitle').textContent=kind==='review'?`这 ${ids.length} 个，再巩固一遍`:`这 ${ids.length} 个，先过一遍`;
+    $('#summaryTip').textContent=kind==='review'?'复习也要成组收口：点答案显示，再点遮住；长按答案可编辑。':'点答案显示，再点遮住；长按答案可编辑。红色内容会在后面滚动回插，不挡新内容。';
+    $('#summaryList').innerHTML=ids.map(id=>{
+      const t=byId(subject,module,id), p=progressOf(id), fail=p&&(p.firstRating==='陌生'||p.firstRating==='模糊');
+      return `<div class="summary-item"><div class="summary-term ${fail?'term-fail':''}">${escapeHtml(displayName(t))}${fail?'<span class="fail-tag">需重练</span>':''}</div><button class="summary-answer covered" data-summary-id="${id}">${escapeHtml(plainAnswer(t))}</button></div>`;
     }).join('');
-    $('#summaryCount').textContent=`${plan.summary.ids.filter(id=>byId(subject,'term',id)).length} 个`;
-    $('#summaryContinue').textContent=plan.newIndex<plan.newIds.length?'继续学新词':'继续补练';
+    $('#summaryCount').textContent=`${ids.length} 个`;
+    if(kind==='review' && plan.reviewIndex<plan.reviewIds.length) $('#summaryContinue').textContent='继续复习';
+    else if(plan.newIndex<plan.newIds.length) $('#summaryContinue').textContent=module==='term'?'继续学新词':'继续学新题';
+    else $('#summaryContinue').textContent='继续补练';
   }
 
   function finish(){
@@ -294,7 +331,9 @@
   }
 
   function renderLibrary(){
-    let list=items(subject,module).filter(x=>currentCat==='all'||x.category===currentCat);
+    let list=items(subject,module);
+    if(currentCat==='marked') list=list.filter(x=>state.marked.includes(x.id));
+    else if(currentCat!=='all') list=list.filter(x=>x.category===currentCat);
     if(currentLearn==='today') list=list.filter(x=>progressOf(x.id)?.last===todayKey());
     else if(currentLearn==='past') list=list.filter(x=>progressOf(x.id) && progressOf(x.id).last!==todayKey());
     else if(currentLearn==='new') list=list.filter(x=>!progressOf(x.id));
@@ -308,7 +347,7 @@
       const firstGood=p&&(p.firstRating==='记得'||p.firstRating==='熟记');
       const firstBad=p&&(p.firstRating==='陌生'||p.firstRating==='模糊');
       const learn=p?(p.last===todayKey()?'今天已学':'以往学过'):'未学习';
-      return `<button class="term-item" data-lib-id="${x.id}"><span class="status-dot ${dot}"></span><span class="term-left"><span class="term-name ${firstGood?'first-good':firstBad?'first-bad':''}">${escapeHtml(displayName(x))}${state.custom[x.id]?'<span class="custom-tag">已改</span>':''}</span><span class="term-sub">${escapeHtml(learn)} · ${escapeHtml(x.category)}${x.type?` · ${x.type} ${x.score}分`:''}</span></span><span style="color:var(--muted)">›</span></button>`;
+      return `<button class="term-item" data-lib-id="${x.id}"><span class="status-dot ${dot}"></span><span class="term-left"><span class="term-name ${firstGood?'first-good':firstBad?'first-bad':''}">${state.marked.includes(x.id)?'<span class="mark-tag">✳</span>':''}${escapeHtml(displayName(x))}${state.custom[x.id]?'<span class="custom-tag">已改</span>':''}</span><span class="term-sub">${escapeHtml(learn)} · ${escapeHtml(x.category)}${x.type?` · ${x.type} ${x.score}分`:''}</span></span><span style="color:var(--muted)">›</span></button>`;
     }).join('') || '<div class="empty-list">没有匹配内容。</div>';
   }
 
@@ -322,6 +361,7 @@
     $('#modalTitleEditor').classList.add('hidden');
     modalId=id;
     $('#modalStar').textContent=state.favorites.includes(id)?'★ 已收藏':'☆ 收藏';
+    $('#modalMark').textContent=state.marked.includes(id)?'✳ 已标记':'✳ 标记';
     $('#modal').classList.remove('hidden'); document.body.style.overflow='hidden';
   }
   function closeModal(){ $('#modal').classList.add('hidden'); document.body.style.overflow=''; modalId=null; }
@@ -372,9 +412,42 @@
     if(!state.deleted.includes(item.id)) state.deleted.push(item.id);
     delete state.custom[item.id]; delete state.titles[item.id]; delete state.progress[item.id];
     state.favorites=state.favorites.filter(x=>x!==item.id);
+    state.marked=state.marked.filter(x=>x!==item.id);
+    Object.values(state.extra||{}).forEach(arr=>{ const i=arr.findIndex(x=>x.id===item.id); if(i>=0) arr.splice(i,1); });
     removeItemFromPlans(item.id);
     save(); closeModal(); renderLibrary();
     toast('题目已删除');
+  }
+
+  function openAddQuestion(){
+    $('#addKicker').textContent=`${subject} · ${module==='term'?'名词解释':'大题'}`;
+    $('#addTitleLabel').textContent=module==='term'?'添加名词解释':'添加大题';
+    $('#addTitleInput').value='';
+    $('#addAnswerInput').value='';
+    $('#addCategory').value='重点';
+    $('#addTypeWrap').style.display=module==='term'?'none':'';
+    $('#addScoreWrap').style.display=module==='term'?'none':'';
+    $('#addType').value='简答'; $('#addScore').value='10';
+    $('#addModal').classList.remove('hidden'); document.body.style.overflow='hidden';
+    setTimeout(()=>$('#addTitleInput').focus(),80);
+  }
+  function closeAddQuestion(){ $('#addModal').classList.add('hidden'); document.body.style.overflow=''; }
+
+  function saveAddQuestion(){
+    const title=($('#addTitleInput').value||'').trim();
+    const answer=($('#addAnswerInput').value||'').trim();
+    if(!title) return toast('题干不能为空');
+    if(!answer) return toast('答案不能为空');
+    const id=`add-${Date.now()}-${Math.random().toString(36).slice(2,6)}`;
+    const base={id,category:$('#addCategory').value,chapter:'我的添加'};
+    const item=module==='term'
+      ? {...base,term:title,answer}
+      : {...base,title,answer,type:$('#addType').value,score:Math.max(0,parseInt($('#addScore').value||'0',10)||0),source:'我的添加',full:[]};
+    const key=`${subject}:${module}`;
+    (state.extra[key]=state.extra[key]||[]).push(item);
+    save(); closeAddQuestion(); currentCat='all';
+    $$('#catChips .chip').forEach(x=>x.classList.toggle('active',x.dataset.cat==='all'));
+    renderLibrary(); toast('已添加到题库');
   }
 
   function editModalAnswer(){
@@ -466,7 +539,7 @@
         const obj=JSON.parse(String(reader.result||''));
         const st=obj.state||obj;
         if(!st||typeof st!=='object'||!st.progress) throw new Error('bad');
-        state={...defaultState(),...st,progress:st.progress||{},plans:st.plans||{},custom:st.custom||{},titles:st.titles||{},deleted:st.deleted||[],favorites:st.favorites||[],settings:{...defaultState().settings,...(st.settings||{})}};
+        state={...defaultState(),...st,progress:st.progress||{},plans:st.plans||{},custom:st.custom||{},titles:st.titles||{},deleted:st.deleted||[],extra:st.extra||{},marked:st.marked||[],favorites:st.favorites||[],settings:{...defaultState().settings,...(st.settings||{})}};
         save(); toast('导入成功，正在刷新');
         setTimeout(()=>location.reload(),500);
       }catch(e){ toast('导入失败：文件格式不对'); }
@@ -513,7 +586,7 @@
     });
     $$('.tab').forEach(t=>t.addEventListener('click',()=>{
       const n=t.dataset.goto;
-      if(n==='home') showScreen('home');
+      if(n==='home') renderHome();
       else if(n==='library'){ if(!subject) subject='857'; renderLibrary(); showScreen('library'); }
       else { applyTheme(); showScreen('settings'); }
     }));
@@ -523,6 +596,10 @@
     $('#libraryList').addEventListener('click',e=>{ const b=e.target.closest('[data-lib-id]'); if(b) openModal(b.dataset.libId); });
     $('#modal').addEventListener('click',e=>{ if(e.target.closest('[data-close="modal"]')) closeModal(); });
     $('#modalStar').addEventListener('click',()=>{ if(!modalId)return; const i=state.favorites.indexOf(modalId); if(i>=0)state.favorites.splice(i,1); else state.favorites.push(modalId); save(); $('#modalStar').textContent=state.favorites.includes(modalId)?'★ 已收藏':'☆ 收藏'; });
+    $('#modalMark').addEventListener('click',()=>{ if(!modalId)return; const i=state.marked.indexOf(modalId); if(i>=0)state.marked.splice(i,1); else state.marked.push(modalId); save(); $('#modalMark').textContent=state.marked.includes(modalId)?'✳ 已标记':'✳ 标记'; renderLibrary(); });
+    $('#addQuestionBtn').addEventListener('click',openAddQuestion);
+    $('#addSaveBtn').addEventListener('click',saveAddQuestion);
+    $('#addModal').addEventListener('click',e=>{ if(e.target.closest('[data-close="addModal"]')) closeAddQuestion(); });
     $('#modalEditBtn').addEventListener('click',editModalAnswer);
     $('#modalEditTitleBtn').addEventListener('click',editModalTitle);
     $('#modalTitleSave').addEventListener('click',saveModalTitle);

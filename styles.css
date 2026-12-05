@@ -202,7 +202,7 @@ main { padding: 4px 16px 24px; }
 .summary-item { display: grid; grid-template-columns: minmax(90px, .9fr) 1.4fr; gap: 8px; align-items: center; border-bottom: 1px dashed var(--line); padding-bottom: 7px; }
 .summary-term { font-size: 12px; font-weight: 700; line-height: 1.4; }
 .fail-tag { display: block; width: fit-content; margin-top: 3px; font-size: 8px; font-weight: 500; color: var(--danger); border: 1px solid currentColor; border-radius: 999px; padding: 1px 5px; }
-.summary-answer { text-align: left; font-family: inherit; font-size: 10px; line-height: 1.5; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; }
+.summary-answer { white-space: pre-wrap; text-align: left; font-family: inherit; font-size: 10px; line-height: 1.5; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; }
 .summary-answer.covered { color: transparent; background: repeating-linear-gradient(135deg, var(--line), var(--line) 4px, var(--bg) 4px, var(--bg) 8px); user-select: none; }
 .summary-answer.editing { color: var(--text); background: var(--bg); outline: 2px dashed var(--green); }
 .card-foot { display: flex; justify-content: space-between; margin-top: 12px; }
@@ -409,3 +409,19 @@ main { padding: 4px 16px 24px; }
 .modal-title-editor { margin:8px 0 10px; }
 .modal-title-editor input { width:100%; box-sizing:border-box; border:1px solid var(--line); border-radius:10px; background:var(--bg); color:var(--text); font-family:inherit; font-size:14px; padding:10px; }
 .danger-btn { background:var(--card); border:1px solid var(--danger); color:var(--danger); border-radius:13px; padding:11px 16px; font-family:inherit; font-weight:600; font-size:13px; }
+
+.dash-progress { margin:12px 0 14px; padding:12px 14px; background:var(--card); border:1px solid var(--line); border-radius:14px; }
+.dash-progress-head { display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--muted); margin:2px 0 5px; }
+.dash-progress-head b { font-size:10px; font-weight:600; color:var(--text); }
+.dash-progress .progress-track { margin-bottom:10px; }
+.dash-progress .progress-track:last-child { margin-bottom:0; }
+.library-tools { display:flex; justify-content:flex-end; margin:-2px 0 8px; }
+.library-tools .secondary-btn { padding:8px 12px; font-size:12px; }
+.mark-tag { display:inline-block; margin-right:4px; color:#b7791f; font-size:11px; }
+.add-input, .add-textarea { width:100%; box-sizing:border-box; border:1px solid var(--line); border-radius:10px; background:var(--bg); color:var(--text); font-family:inherit; font-size:13px; padding:10px; margin-top:8px; }
+.add-textarea { line-height:1.6; resize:vertical; }
+.add-row { display:flex; gap:10px; margin-top:10px; flex-wrap:wrap; }
+.add-row label { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--muted); }
+.add-row select, .add-row input { border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--text); font-family:inherit; font-size:12px; padding:6px 8px; }
+.add-row input[type=number] { width:70px; }
+.prewrap { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.75; }
