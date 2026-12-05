@@ -18,7 +18,7 @@
     try {
       const raw=localStorage.getItem(KEY); if(!raw) return defaultState();
       const p=JSON.parse(raw), b=defaultState();
-      return {...b,...p,progress:p.progress||{},plans:p.plans||{},custom:p.custom||{},titles:p.titles||{},deleted:p.deleted||[],extra:p.extra||{},marked:p.marked||[],favorites:p.favorites||[],settings:{...b.settings,...(p.settings||{})}};
+      return {...b,...p,progress:p.progress||{},plans:p.plans||{},custom:p.custom||{},titles:p.titles||{},deleted:p.deleted||[],extra:p.extra||{},marked:[],favorites:Array.from(new Set([...(p.favorites||[]),...(p.marked||[])])),settings:{...b.settings,...(p.settings||{})}};
     } catch(e){ return defaultState(); }
   }
   let state=load();
@@ -257,7 +257,7 @@
     $('#revealBtn').classList.remove('hidden');
     $('#draft').classList.remove('hidden');
     $('#draft').value='';
-    $('#starBtn').textContent=state.favorites.includes(currentItem.id)?'★':'☆';
+    $('#starBtn').textContent=state.favorites.includes(currentItem.id)?'✳':'☆';
   }
 
   function reveal(){ if(!getCurrent()) return; $('#answerBox').classList.remove('hidden'); $('#rating').classList.remove('hidden'); $('#revealBtn').classList.add('hidden'); $('#draft').classList.add('hidden'); }
@@ -332,7 +332,7 @@
 
   function renderLibrary(){
     let list=items(subject,module);
-    if(currentCat==='marked') list=list.filter(x=>state.marked.includes(x.id));
+    if(currentCat==='marked') list=list.filter(x=>state.favorites.includes(x.id));
     else if(currentCat!=='all') list=list.filter(x=>x.category===currentCat);
     if(currentLearn==='today') list=list.filter(x=>progressOf(x.id)?.last===todayKey());
     else if(currentLearn==='past') list=list.filter(x=>progressOf(x.id) && progressOf(x.id).last!==todayKey());
@@ -347,7 +347,7 @@
       const firstGood=p&&(p.firstRating==='记得'||p.firstRating==='熟记');
       const firstBad=p&&(p.firstRating==='陌生'||p.firstRating==='模糊');
       const learn=p?(p.last===todayKey()?'今天已学':'以往学过'):'未学习';
-      return `<button class="term-item" data-lib-id="${x.id}"><span class="status-dot ${dot}"></span><span class="term-left"><span class="term-name ${firstGood?'first-good':firstBad?'first-bad':''}">${state.marked.includes(x.id)?'<span class="mark-tag">✳</span>':''}${escapeHtml(displayName(x))}${state.custom[x.id]?'<span class="custom-tag">已改</span>':''}</span><span class="term-sub">${escapeHtml(learn)} · ${escapeHtml(x.category)}${x.type?` · ${x.type} ${x.score}分`:''}</span></span><span style="color:var(--muted)">›</span></button>`;
+      return `<button class="term-item" data-lib-id="${x.id}"><span class="status-dot ${dot}"></span><span class="term-left"><span class="term-name ${firstGood?'first-good':firstBad?'first-bad':''}">${state.favorites.includes(x.id)?'<span class="mark-tag">✳</span>':''}${escapeHtml(displayName(x))}${state.custom[x.id]?'<span class="custom-tag">已改</span>':''}</span><span class="term-sub">${escapeHtml(learn)} · ${escapeHtml(x.category)}${x.type?` · ${x.type} ${x.score}分`:''}</span></span><span style="color:var(--muted)">›</span></button>`;
     }).join('') || '<div class="empty-list">没有匹配内容。</div>';
   }
 
@@ -360,8 +360,7 @@
     $('#modalEditor').classList.add('hidden');
     $('#modalTitleEditor').classList.add('hidden');
     modalId=id;
-    $('#modalStar').textContent=state.favorites.includes(id)?'★ 已收藏':'☆ 收藏';
-    $('#modalMark').textContent=state.marked.includes(id)?'✳ 已标记':'✳ 标记';
+    $('#modalStar').textContent=state.favorites.includes(id)?'✳ 已标记':'✳ 标记';
     $('#modal').classList.remove('hidden'); document.body.style.overflow='hidden';
   }
   function closeModal(){ $('#modal').classList.add('hidden'); document.body.style.overflow=''; modalId=null; }
@@ -539,7 +538,7 @@
         const obj=JSON.parse(String(reader.result||''));
         const st=obj.state||obj;
         if(!st||typeof st!=='object'||!st.progress) throw new Error('bad');
-        state={...defaultState(),...st,progress:st.progress||{},plans:st.plans||{},custom:st.custom||{},titles:st.titles||{},deleted:st.deleted||[],extra:st.extra||{},marked:st.marked||[],favorites:st.favorites||[],settings:{...defaultState().settings,...(st.settings||{})}};
+        state={...defaultState(),...st,progress:st.progress||{},plans:st.plans||{},custom:st.custom||{},titles:st.titles||{},deleted:st.deleted||[],extra:st.extra||{},marked:[],favorites:Array.from(new Set([...(st.favorites||[]),...(st.marked||[])])),settings:{...defaultState().settings,...(st.settings||{})}};
         save(); toast('导入成功，正在刷新');
         setTimeout(()=>location.reload(),500);
       }catch(e){ toast('导入失败：文件格式不对'); }
@@ -595,8 +594,7 @@
     $('#learnChips').addEventListener('click',e=>{ const c=e.target.closest('.chip'); if(!c)return; currentLearn=c.dataset.learn; $$('.chip',$('#learnChips')).forEach(x=>x.classList.toggle('active',x===c)); renderLibrary(); });
     $('#libraryList').addEventListener('click',e=>{ const b=e.target.closest('[data-lib-id]'); if(b) openModal(b.dataset.libId); });
     $('#modal').addEventListener('click',e=>{ if(e.target.closest('[data-close="modal"]')) closeModal(); });
-    $('#modalStar').addEventListener('click',()=>{ if(!modalId)return; const i=state.favorites.indexOf(modalId); if(i>=0)state.favorites.splice(i,1); else state.favorites.push(modalId); save(); $('#modalStar').textContent=state.favorites.includes(modalId)?'★ 已收藏':'☆ 收藏'; });
-    $('#modalMark').addEventListener('click',()=>{ if(!modalId)return; const i=state.marked.indexOf(modalId); if(i>=0)state.marked.splice(i,1); else state.marked.push(modalId); save(); $('#modalMark').textContent=state.marked.includes(modalId)?'✳ 已标记':'✳ 标记'; renderLibrary(); });
+    $('#modalStar').addEventListener('click',()=>{ if(!modalId)return; const i=state.favorites.indexOf(modalId); if(i>=0)state.favorites.splice(i,1); else state.favorites.push(modalId); save(); $('#modalStar').textContent=state.favorites.includes(modalId)?'✳ 已标记':'✳ 标记'; renderLibrary(); });
     $('#addQuestionBtn').addEventListener('click',openAddQuestion);
     $('#addSaveBtn').addEventListener('click',saveAddQuestion);
     $('#addModal').addEventListener('click',e=>{ if(e.target.closest('[data-close="addModal"]')) closeAddQuestion(); });
