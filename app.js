@@ -342,13 +342,16 @@
     $('#libKicker').textContent=`${subject} · ${module==='term'?'名词解释':'大题'}`;
     $('#libTitle').textContent=module==='term'?'名词解释题库':'大题题库';
     $('#libraryCount').textContent=`${filtered.length} 条`;
+    const markedCount=items(subject,module).filter(x=>state.favorites.includes(x.id)).length;
+    const markChip=document.querySelector('#catChips [data-cat="marked"]');
+    if(markChip) markChip.textContent=`✳ 标记 ${markedCount}`;
     $('#libraryList').innerHTML=filtered.map(x=>{
       const p=progressOf(x.id), dot=p?.status==='mastered'?'mastered':p?'learning':'';
       const firstGood=p&&(p.firstRating==='记得'||p.firstRating==='熟记');
       const firstBad=p&&(p.firstRating==='陌生'||p.firstRating==='模糊');
       const learn=p?(p.last===todayKey()?'今天已学':'以往学过'):'未学习';
       return `<button class="term-item" data-lib-id="${x.id}"><span class="status-dot ${dot}"></span><span class="term-left"><span class="term-name ${firstGood?'first-good':firstBad?'first-bad':''}">${state.favorites.includes(x.id)?'<span class="mark-tag">✳</span>':''}${escapeHtml(displayName(x))}${state.custom[x.id]?'<span class="custom-tag">已改</span>':''}</span><span class="term-sub">${escapeHtml(learn)} · ${escapeHtml(x.category)}${x.type?` · ${x.type} ${x.score}分`:''}</span></span><span style="color:var(--muted)">›</span></button>`;
-    }).join('') || '<div class="empty-list">没有匹配内容。</div>';
+    }).join('') || `<div class="empty-list">${currentCat==='marked'?'当前科目/模块没有标记题目。标记按“科目 + 名解/大题”分开显示。':'没有匹配内容。'}</div>`;
   }
 
   function openModal(id){
