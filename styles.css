@@ -425,3 +425,9 @@ main { padding: 4px 16px 24px; }
 .add-row select, .add-row input { border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--text); font-family:inherit; font-size:12px; padding:6px 8px; }
 .add-row input[type=number] { width:70px; }
 .prewrap { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.75; }
+
+.study-two-bars { margin-top:10px; padding:10px 11px; border:1px solid var(--line); border-radius:11px; background:var(--card); }
+.study-bar-head { display:flex; justify-content:space-between; align-items:center; font-size:10px; color:var(--muted); margin:1px 0 4px; }
+.study-bar-head b { font-weight:600; color:var(--text); font-size:9.5px; }
+.study-two-bars .progress-track { margin-bottom:8px; }
+.study-two-bars .progress-track:last-child { margin-bottom:0; }

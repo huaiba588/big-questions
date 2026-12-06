@@ -95,6 +95,19 @@
   function dueTotal(s,m){
     return items(s,m).filter(x=>isDue(progressOf(x.id))).length;
   }
+  function channelStats(plan){
+    if(!plan) return {total:0,seen:0,mastered:0};
+    const ids=plan.reviewOnly ? plan.reviewIds : plan.newIds;
+    let seen=0, mastered=0;
+    ids.forEach(id=>{
+      const p=progressOf(id);
+      if(p && p.last===todayKey()){
+        seen++;
+        if(p.status!=='learning') mastered++;
+      }
+    });
+    return {total:ids.length,seen,mastered};
+  }
   function renderDash(){
     const plan=planOf(subject,module);
     const pp=planProgress(plan);
@@ -115,16 +128,20 @@
     $('#dashSummary').textContent=`已学 ${learned} / ${items(subject,module).length}`;
     const reviewTotal=plan?plan.reviewIds.length:0, reviewDone=plan?Math.min(plan.reviewIndex||0,reviewTotal):0;
     const newTotal=plan?plan.newIds.length:0, newDone=plan?Math.min(plan.newIndex||0,newTotal):0;
+    const completed=!!plan && (plan.done || (pp.total>0 && pp.done>=pp.total));
     $('#reviewProgressText').textContent=`${reviewDone} / ${reviewTotal}`;
     $('#reviewProgressBar').style.width=`${reviewTotal?Math.round(reviewDone/reviewTotal*100):0}%`;
     $('#newProgressText').textContent=`${newDone} / ${newTotal}`;
-    $('#newProgressBar').style.width=`${newTotal?Math.round(newDone/newTotal*100):0}%`;
-    if(module==='term') $('#dashNote').textContent=`每天 ${state.settings.dailyTerm} 个新词；7 个一组；先清复习（本轮上限 ${REVIEW_CAP.term} 个），再学新词；错词滚动回插`;
+    $('#newProgressBar').style.width=`${completed?100:(newTotal?Math.round(newDone/newTotal*100):0)}%`;
+    if(completed){ $('#dashDone').textContent='✓'; $('#dashTotal').textContent='完成'; $('#dashRing').style.setProperty('--p','100%'); }
+    $('#reviewBtn').textContent=plan?.reviewOnly?(completed?'复习已完成':'继续复习'):'复习';
+    if(module==='term') $('#dashNote').textContent=`每天 ${state.settings.dailyTerm} 个新词；7 个一组；今日学习只学新词，复习走单独通道（本轮上限 ${REVIEW_CAP.term} 个）`;
     else {
       const q=quotas();
-      $('#dashNote').textContent=`先清复习（本轮上限 ${REVIEW_CAP.big} 题），再学新题：简答 ${q.简答} · 论述 ${q.论述}${q.综合?` · 综合 ${q.综合}`:''}`;
+      $('#dashNote').textContent=`今日学习只学新题；复习走单独通道（本轮上限 ${REVIEW_CAP.big} 题）：简答 ${q.简答} · 论述 ${q.论述}${q.综合?` · 综合 ${q.综合}`:''}`;
     }
     if(plan?.summary) $('#startBtn').textContent='继续本组总结 →';
+    else if(completed && !plan?.reviewOnly) $('#startBtn').textContent='今日学习已完成 →';
     else if(pp.total && pp.done<pp.total) $('#startBtn').textContent='继续今日学习 →';
     else $('#startBtn').textContent='开始今日学习 →';
   }
@@ -175,6 +192,10 @@
     if(plan.reviewIndex<plan.reviewIds.length) return {item:byId(subject,module,plan.reviewIds[plan.reviewIndex]),kind:'review'};
     while(plan.retry.length && !byId(subject,module,plan.retry[0])) plan.retry.shift();
     while(plan.newIndex<plan.newIds.length && !byId(subject,module,plan.newIds[plan.newIndex])) plan.newIndex++;
+    if(plan.reviewOnly){
+      if(plan.retry.length) return {item:byId(subject,module,plan.retry[0]),kind:'retry'};
+      return null;
+    }
     if(module==='term'){
       const retryReady = plan.groupStart>0 || plan.newIds.length===0;
       if(plan.retry.length && retryReady && (plan.sinceRetry>=ROLLING_GAP || plan.newIndex>=plan.newIds.length)) return {item:byId(subject,module,plan.retry[0]),kind:'retry'};
@@ -210,18 +231,20 @@
   }
   function closeStartChoice(){ $('#startChoice').classList.add('hidden'); }
 
-  function startStudy(mode='default'){
+  function startStudy(mode='new'){
     const plan=ensurePlan();
+    plan.done=false;
     if(mode==='review'){
+      plan.reviewOnly=true;
       plan.summary=null;
+      plan.reviewGroupStart=0;
       if(plan.reviewIndex>=plan.reviewIds.length) plan.reviewIndex=0;
-      save();
-    } else if(mode==='new'){
+    } else {
+      plan.reviewOnly=false;
       plan.summary=null;
       plan.reviewIndex=plan.reviewIds.length;
-      save();
     }
-    closeStartChoice();
+    save();
     showScreen('study');
     $('#summary').classList.add('hidden');
     $('#studyEmpty').classList.add('hidden');
@@ -243,6 +266,11 @@
     const pp=planProgress(plan);
     $('#studyProgressText').textContent=`${pp.done} / ${pp.total}`;
     $('#studyProgressBar').style.width=`${pp.total?Math.round(pp.done/pp.total*100):0}%`;
+    const cs=channelStats(plan);
+    $('#recognizedText').textContent=`${cs.seen} / ${cs.total}`;
+    $('#recognizedBar').style.width=`${cs.total?Math.round(cs.seen/cs.total*100):0}%`;
+    $('#masteredText').textContent=`${cs.mastered} / ${cs.total}`;
+    $('#masteredBar').style.width=`${cs.total?Math.round(cs.mastered/cs.total*100):0}%`;
     $('#studyMode').textContent=currentKind==='review'?'复习':currentKind==='retry'?'补练 · 必须通过':(module==='term'?'新词':'新题');
     $('#studyChapter').textContent=module==='term'?(currentItem.chapter||'名解'):`${currentItem.type} · ${currentItem.score}分`;
     $('#studyTerm').textContent=displayName(currentItem);
@@ -317,17 +345,24 @@
     }).join('');
     $('#summaryCount').textContent=`${ids.length} 个`;
     if(kind==='review' && plan.reviewIndex<plan.reviewIds.length) $('#summaryContinue').textContent='继续复习';
+    else if(plan.reviewOnly) $('#summaryContinue').textContent='完成复习';
     else if(plan.newIndex<plan.newIds.length) $('#summaryContinue').textContent=module==='term'?'继续学新词':'继续学新题';
     else $('#summaryContinue').textContent='继续补练';
   }
 
   function finish(){
     const plan=planOf(subject,module);
+    if(plan){ plan.done=true; save(); }
     $('#summary').classList.add('hidden'); $('#studyArea').classList.add('hidden'); $('#studyEmpty').classList.remove('hidden');
     $('#studyProgressBar').style.width='100%';
     const pp=planProgress(plan);
     $('#studyProgressText').textContent=`${pp.done} / ${pp.total}`;
-    $('#emptyText').textContent = pp.newLeft||pp.due ? `还有 ${pp.newLeft} 个新内容、${pp.due} 个复习，回首页继续。` : '今天的内容完成了。';
+    const cs=channelStats(plan);
+    $('#recognizedText').textContent=`${cs.seen} / ${cs.total}`;
+    $('#recognizedBar').style.width=`${cs.total?Math.round(cs.seen/cs.total*100):100}%`;
+    $('#masteredText').textContent=`${cs.mastered} / ${cs.total}`;
+    $('#masteredBar').style.width=`${cs.total?Math.round(cs.mastered/cs.total*100):100}%`;
+    $('#emptyText').textContent = plan?.reviewOnly ? '今天的复习完成了。' : (pp.newLeft||pp.due ? `还有 ${pp.newLeft} 个新内容、${pp.due} 个复习，回首页继续。` : '今天的内容完成了。');
   }
 
   function renderLibrary(){
@@ -558,7 +593,7 @@
     $$('[data-subject]').forEach(b=>b.addEventListener('click',()=>openSubject(b.dataset.subject)));
     $$('[data-module]').forEach(b=>b.addEventListener('click',()=>openModule(b.dataset.module)));
     $('#backBtn').addEventListener('click',()=>{ if($('#screen-study').classList.contains('active')){ showScreen('dash'); renderDash(); } else if($('#screen-dash').classList.contains('active')){ openSubject(subject); } else showScreen('home'); });
-    $('#startBtn').addEventListener('click',openStartChoice);
+    $('#startBtn').addEventListener('click',()=>startStudy('new'));
     $('#reviewBtn').addEventListener('click',()=>{ if(dueTotal(subject,module)) startStudy('review'); else toast('当前没有到期复习'); });
     $('#choiceReview').addEventListener('click',()=>startStudy('review'));
     $('#choiceNew').addEventListener('click',()=>startStudy('new'));
