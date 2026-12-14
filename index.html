@@ -5,141 +5,265 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1f6b4f">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="选择题刷题">
-  <title>考研选择题刷题</title>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="344/857 刷题">
+  <title>344/857 考研刷题</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-180.png">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=15">
 </head>
 <body>
-<div id="app">
-  <header class="topbar">
-    <button class="icon-btn back-btn hidden" id="backBtn" aria-label="返回">‹</button>
-    <div class="brand"><span class="brand-mark">选</span><span id="brandText">选择题刷题</span></div>
-    <button class="icon-btn" id="themeBtn" aria-label="切换主题">☾</button>
-  </header>
+  <div id="app">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <button class="icon-btn back-btn hidden" id="backBtn" aria-label="返回">‹</button>
+        <div class="brand"><span class="brand-mark">研</span><span class="brand-text" id="brandText">344/857</span></div>
+        <button class="icon-btn" id="themeBtn" aria-label="切换主题">☾</button>
+      </div>
+    </header>
 
-  <main id="main">
-    <section class="screen active" id="screen-home">
-      <div class="hero">
-        <div class="kicker">考研选择题 · 错题本</div>
-        <h1>刷题，<br>把错题留下来。</h1>
-        <p class="hero-sub">857 园林生态学 · 中外园林史</p>
-      </div>
-      <div class="subject-grid">
-        <button class="subject-card s857" data-subject="857">
-          <div class="subject-code">857</div>
-          <div class="subject-name">园林生态学</div>
-          <div class="subject-meta" id="meta857">选择题 120 题</div>
-          <div class="subject-arrow">进入 →</div>
-        </button>
-        <button class="subject-card shist" data-subject="history">
-          <div class="subject-code">史</div>
-          <div class="subject-name">中外园林史</div>
-          <div class="subject-meta" id="metahistory">选择题 214 题</div>
-          <div class="subject-arrow">进入 →</div>
-        </button>
-      </div>
-      <div class="home-stats">
-        <div><b id="homeDone">0</b><span>已刷</span></div>
-        <div><b id="homeWrong">0</b><span>错题</span></div>
-        <div><b id="homeAcc">0%</b><span>正确率</span></div>
-      </div>
-      <button class="primary-btn wide hidden" id="resumeBtn">继续上次练习 →</button>
-      <div class="hero-note">做错的题会自动进入错题本；答对的错题保留，方便反复看。</div>
-    </section>
-
-    <section class="screen" id="screen-subject">
-      <div class="page-head">
-        <div><div class="kicker" id="subjKicker">科目</div><h1 id="subjTitle">科目</h1></div>
-        <button class="text-btn" id="subjWrongBtn">错题本 <span id="subjWrongCount">0</span></button>
-      </div>
-      <div class="stat-grid">
-        <div class="stat-card"><b id="subjTotal">0</b><span>总题数</span></div>
-        <div class="stat-card"><b id="subjDone">0</b><span>已刷</span></div>
-        <div class="stat-card"><b id="subjWrong">0</b><span>错题</span></div>
-        <div class="stat-card"><b id="subjAcc">0%</b><span>正确率</span></div>
-      </div>
-      <div class="progress-card">
-        <div class="progress-head"><span>刷题进度</span><b id="subjProgressText">0 / 0</b></div>
-        <div class="progress-track"><div class="progress-fill" id="subjProgressBar"></div></div>
-      </div>
-      <label class="select-row"><span>章节筛选</span><select id="chapterSelect"></select></label>
-      <div class="action-grid">
-        <button class="primary-btn" id="startBtn">开始顺序练习</button>
-        <button class="secondary-btn" id="randomBtn">随机练习</button>
-        <button class="secondary-btn" id="wrongPracticeBtn">只做错题</button>
-      </div>
-      <div class="hero-note" id="subjNote">先做一遍，再反复清错题。</div>
-    </section>
-
-    <section class="screen" id="screen-practice">
-      <div class="practice-top">
-        <div class="kicker" id="practiceKicker">练习</div>
-        <div class="progress-head"><span id="practiceProgressText">0 / 0</span><span id="practiceModeText"></span></div>
-        <div class="progress-track"><div class="progress-fill" id="practiceProgressBar"></div></div>
-      </div>
-      <article class="question-card">
-        <div class="question-meta"><span class="chapter-chip" id="practiceChapter">—</span><span id="practiceIndex">1</span></div>
-        <h2 id="questionStem">—</h2>
-        <div class="options" id="options"></div>
-        <div class="feedback hidden" id="feedback"></div>
-        <div class="question-actions">
-          <button class="primary-btn" id="nextBtn">下一题 →</button>
-          <button class="secondary-btn" id="finishPracticeBtn">结束练习</button>
+    <main id="main">
+      <section class="screen active" id="screen-home">
+        <div class="hero">
+          <div class="hero-kicker">四川农业大学 · 086200 风景园林</div>
+          <h1>今天，先复习<br>再学新的。</h1>
+          <p class="hero-sub">选一个科目开始</p>
         </div>
-      </article>
-    </section>
-
-    <section class="screen" id="screen-result">
-      <div class="result-card">
-        <div class="kicker">本次练习</div>
-        <h1 id="resultTitle">做完啦</h1>
-        <div class="result-ring"><b id="resultScore">0%</b><span id="resultDetail">答对 0 / 0</span></div>
-        <div class="result-actions">
-          <button class="primary-btn" id="redoWrongBtn">重做本次错题</button>
-          <button class="secondary-btn" id="backSubjectBtn">返回科目</button>
+        <div class="subject-grid">
+          <button class="subject-card s857" data-subject="857">
+            <div class="subject-code">857</div>
+            <div class="subject-name">园林生态学</div>
+            <div class="subject-meta">名解 169 · 大题 60</div>
+            <div class="subject-arrow">进入 →</div>
+          </button>
+          <button class="subject-card s344" data-subject="344">
+            <div class="subject-code">344</div>
+            <div class="subject-name">风景园林基础</div>
+            <div class="subject-meta">名解 88 · 大题 85</div>
+            <div class="subject-arrow">进入 →</div>
+          </button>
         </div>
-        <div class="hero-note">错题已保存到错题本。</div>
-      </div>
-    </section>
+        <div class="hero-note">每天先清到期复习，再开始新内容</div>
+      </section>
 
-    <section class="screen" id="screen-wrong">
-      <div class="page-head">
-        <div><div class="kicker">错题本</div><h1>错题重刷</h1></div>
-        <span class="muted" id="wrongTotal">0 题</span>
-      </div>
-      <div class="chips" id="wrongSubjectChips">
-        <button class="chip active" data-wrong-subject="857">857 园林生态学</button>
-        <button class="chip" data-wrong-subject="history">中外园林史</button>
-      </div>
-      <div class="wrong-tools">
-        <button class="primary-btn" id="redoAllWrongBtn">重做全部错题</button>
-        <button class="secondary-btn" id="clearWrongBtn">清空错题</button>
-      </div>
-      <div class="wrong-list" id="wrongList"></div>
-    </section>
+      <section class="screen" id="screen-subject">
+        <div class="page-head"><div><div class="hero-kicker" id="subjKicker">科目</div><h1 id="subjTitle">科目</h1></div></div>
+        <div class="module-grid">
+          <button class="module-card" data-module="term">
+            <div class="module-icon">名</div>
+            <div class="module-name">名词解释</div>
+            <div class="module-desc" id="termMeta">每天 20 个 · 7 个一组</div>
+            <div class="module-arrow">进入 →</div>
+          </button>
+          <button class="module-card" data-module="big">
+            <div class="module-icon">答</div>
+            <div class="module-name">大题</div>
+            <div class="module-desc" id="bigMeta">简答 7 · 论述 3 · 综合 2</div>
+            <div class="module-arrow">进入 →</div>
+          </button>
+        </div>
+      </section>
 
-    <section class="screen" id="screen-settings">
-      <div class="page-head"><div><div class="kicker">设置</div><h1>数据</h1></div></div>
-      <div class="settings-card">
-        <button class="settings-row" id="exportBtn"><span>导出本地数据</span><b>JSON</b></button>
-        <button class="settings-row" id="importBtn"><span>导入本地数据</span><b>JSON</b></button>
-        <input type="file" id="importFile" accept=".json,application/json" class="hidden">
-      </div>
-      <div class="hero-note">记录只保存在本机浏览器；换设备不会同步。导出后可备份。</div>
-    </section>
-  </main>
+      <section class="screen" id="screen-dash">
+        <div class="page-head">
+          <div><div class="hero-kicker" id="dashKicker">科目 · 板块</div><h1 id="dashTitle">今天</h1></div>
+          <button class="text-btn" id="dashLibBtn">题库 ›</button>
+        </div>
+        <div class="today-card">
+          <div class="today-ring" id="dashRing"><div class="ring-inner"><strong id="dashDone">0</strong><span>/ <em id="dashTotal">0</em></span></div></div>
+          <div class="today-info">
+            <div class="today-row"><span>待复习</span><b id="dashDue">0</b></div>
+            <div class="today-row"><span>今日新内容</span><b id="dashNew">0</b></div>
+            <div class="today-row"><span>已完成</span><b id="dashPassed">0</b></div>
+          </div>
+        </div>
+        <div class="dash-progress">
+          <div class="dash-progress-head"><span>今日复习</span><b id="reviewProgressText">0 / 0</b></div>
+          <div class="progress-track"><div class="progress-fill" id="reviewProgressBar"></div></div>
+          <div class="dash-progress-head"><span>今日学习</span><b id="newProgressText">0 / 0</b></div>
+          <div class="progress-track"><div class="progress-fill" id="newProgressBar"></div></div>
+        </div>
+        <div class="start-actions">
+          <button class="primary-btn" id="startBtn">开始今日学习 →</button>
+          <button class="secondary-btn" id="reviewBtn">复习</button>
+        </div>
+        <div class="hero-note" id="dashNote">先复习到期内容，再学新内容</div>
+        <div class="section-head"><h2>题库概览</h2><span class="muted" id="dashSummary"></span></div>
+        <div class="stat-grid">
+          <div class="stat-card"><span class="stat-num" id="dashTotalCount">0</span><span class="stat-label">总条目</span></div>
+          <div class="stat-card"><span class="stat-num" id="dashMastered">0</span><span class="stat-label">熟记</span></div>
+          <div class="stat-card"><span class="stat-num" id="dashDueCard">0</span><span class="stat-label">待复习</span></div>
+        </div>
+      </section>
 
-  <nav class="tabbar">
-    <button class="tab active" data-goto="home"><span>⌂</span><b>首页</b></button>
-    <button class="tab" data-goto="wrong"><span>✗</span><b>错题本</b></button>
-    <button class="tab" data-goto="settings"><span>⚙</span><b>设置</b></button>
-  </nav>
-  <div class="toast" id="toast"></div>
-</div>
-<script src="./data.js"></script>
-<script src="./app.js"></script>
+      <section class="screen" id="screen-study">
+        <div class="study-top">
+          <div class="study-meta"><span id="studyProgressText">0 / 0</span><span class="dot">·</span><span id="studyMode">今日学习</span></div>
+          <div class="progress-track"><div class="progress-fill" id="studyProgressBar"></div></div>
+          <div class="study-two-bars">
+            <div class="study-bar-head"><span>今日认识</span><b id="recognizedText">0 / 0</b></div>
+            <div class="progress-track"><div class="progress-fill" id="recognizedBar"></div></div>
+            <div class="study-bar-head"><span>完整掌握</span><b id="masteredText">0 / 0</b></div>
+            <div class="progress-track"><div class="progress-fill" id="masteredBar"></div></div>
+          </div>
+        </div>
+        <div class="study-area" id="studyArea">
+          <article class="study-card">
+            <div class="card-top">
+              <span class="chapter-chip" id="studyChapter">—</span>
+              <div class="card-tools"><button class="icon-btn small" id="starBtn">☆</button></div>
+            </div>
+            <h1 class="study-term" id="studyTerm">—</h1>
+            <div class="answer-box hidden" id="answerBox">
+              <div class="answer-label">参考答案</div>
+              <div class="answer-text" id="studyAnswer"></div>
+            </div>
+            <textarea id="draft" class="draft" rows="3" placeholder="先自己说一遍（可不写）"></textarea>
+            <button class="primary-btn wide" id="revealBtn">显示答案</button>
+            <div class="rating hidden" id="rating">
+              <button class="rate forgot" data-rate="陌生"><b>陌生</b><span>明天复习</span></button>
+              <button class="rate fuzzy" data-rate="模糊"><b>模糊</b><span>明天复习</span></button>
+              <button class="rate remember" data-rate="记得"><b>记得</b><span>2 天后</span></button>
+              <button class="rate mastered" data-rate="熟记"><b>熟记</b><span>4 天后</span></button>
+            </div>
+          </article>
+        </div>
+        <div class="empty-state hidden" id="studyEmpty">
+          <div class="empty-icon">🌿</div>
+          <h2>今天这组完成了</h2>
+          <p id="emptyText">先复习，再学新内容。</p>
+          <button class="primary-btn" id="emptyHomeBtn">回到首页</button>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-library">
+        <div class="page-head"><div><div class="hero-kicker" id="libKicker">题库</div><h1 id="libTitle">题库</h1></div><span class="muted" id="libraryCount">0</span></div>
+        <div class="library-tools"><button class="secondary-btn" id="addQuestionBtn">＋ 添加题目</button></div>
+        <div class="search-wrap"><span class="search-icon">⌕</span><input id="searchInput" placeholder="搜索题目 / 关键词"></div>
+        <div class="chips" id="catChips">
+          <button class="chip active" data-cat="all">全部</button>
+          <button class="chip" data-cat="重点">重点</button>
+          <button class="chip" data-cat="了解">了解</button>
+          <button class="chip" data-cat="favorites">★ 收藏</button>
+        </div>
+        <div class="chips" id="learnChips">
+          <button class="chip active" data-learn="all">全部进度</button>
+          <button class="chip" data-learn="today">今天已学</button>
+          <button class="chip" data-learn="past">以往学过</button>
+          <button class="chip" data-learn="new">未学习</button>
+        </div>
+        <div class="term-list" id="libraryList"></div>
+      </section>
+
+      <section class="screen" id="screen-settings">
+        <div class="page-head"><div><div class="hero-kicker">设置</div><h1>数据与显示</h1></div></div>
+        <div class="settings-card">
+          <label class="settings-row"><span>名词解释 / 天</span><input id="setDailyTerm" class="num-input" type="number" min="0" max="80" inputmode="numeric"></label>
+          <label class="settings-row"><span>简答题 / 天</span><input id="setDailyBrief" class="num-input" type="number" min="0" max="30" inputmode="numeric"></label>
+          <label class="settings-row"><span>论述题 / 天</span><input id="setDailyEssay" class="num-input" type="number" min="0" max="20" inputmode="numeric"></label>
+          <label class="settings-row"><span>综合题 / 天</span><input id="setDailyComp" class="num-input" type="number" min="0" max="10" inputmode="numeric"></label>
+        </div>
+        <div class="hero-note">每天数量修改后，从下一次新计划开始生效；今天已开始的不变。</div>
+        <div class="settings-card">
+          <button class="settings-row" id="exportLocal"><span>导出本地数据（进度+我的修改）</span><b>JSON</b></button>
+          <button class="settings-row" id="importLocal"><span>导入本地数据</span><b>JSON</b></button>
+          <input type="file" id="importFile" accept=".json,application/json" class="hidden">
+        </div>
+        <div class="settings-card">
+          <button class="settings-row" id="export857"><span>导出 857 题库（含我的修改）</span><b>JSON</b></button>
+          <button class="settings-row" id="export344"><span>导出 344 题库（含我的修改）</span><b>JSON</b></button>
+          <button class="settings-row" id="exportEdits"><span>只导出我的修改</span><b>JSON</b></button>
+        </div>
+        <div class="settings-card">
+          <button class="settings-row" id="themeRow"><span>深色模式</span><b id="themeState">关</b></button>
+        </div>
+        <div class="hero-note">进度只存在本机浏览器；换设备不会同步。</div>
+      </section>
+    </main>
+
+    <nav class="tabbar">
+      <button class="tab active" data-goto="home"><span>⌂</span><b>首页</b></button>
+      <button class="tab" data-goto="library"><span>☰</span><b>题库</b></button>
+      <button class="tab" data-goto="settings"><span>⚙</span><b>设置</b></button>
+    </nav>
+
+    <div class="summary hidden" id="summary">
+      <div class="summary-card">
+        <div class="summary-head"><div><div class="summary-kicker" id="summaryKicker">本组小结</div><h2 id="summaryTitle">这 7 个，先过一遍</h2></div><span class="summary-count" id="summaryCount">7 个</span></div>
+        <p class="summary-tip" id="summaryTip">点答案显示，再点遮住；长按答案可编辑。红色内容会在后面滚动回插，不挡新内容。</p>
+        <div class="summary-list" id="summaryList"></div>
+        <button class="primary-btn wide" id="summaryContinue">继续下一组</button>
+      </div>
+    </div>
+
+    <div class="modal hidden" id="startChoice">
+      <div class="modal-backdrop" data-close="startChoice"></div>
+      <div class="modal-card choice-card">
+        <div class="summary-kicker">开始之前</div>
+        <h2 id="choiceTitle">先复习，还是先学新词？</h2>
+        <p class="choice-due" id="choiceDue"></p>
+        <div class="choice-actions">
+          <button class="primary-btn" id="choiceReview">先复习</button>
+          <button class="secondary-btn" id="choiceNew">直接学新词</button>
+        </div>
+        <button class="text-btn choice-cancel" id="choiceCancel">取消</button>
+      </div>
+    </div>
+
+    <div class="modal hidden" id="modal">
+      <div class="modal-backdrop" data-close="modal"></div>
+      <div class="modal-card">
+        <div class="modal-top"><span class="chapter-chip" id="modalChapter">—</span><button class="icon-btn" data-close="modal">×</button></div>
+        <h2 id="modalTerm">—</h2>
+        <div class="modal-answer-head"><span>参考答案</span><div class="modal-head-actions"><button class="text-btn" id="modalEditTitleBtn">改题目</button><button class="text-btn" id="modalEditBtn">改答案</button></div></div>
+        <div class="modal-title-editor hidden" id="modalTitleEditor">
+          <input id="modalTitleInput" type="text" placeholder="修改题干">
+          <div class="modal-edit-actions">
+            <button class="secondary-btn" id="modalTitleCancel">取消</button>
+            <button class="primary-btn" id="modalTitleSave">保存题目</button>
+          </div>
+        </div>
+        <div class="modal-answer" id="modalAnswer"></div>
+        <div class="modal-editor hidden" id="modalEditor">
+          <textarea id="modalEditInput" rows="8" placeholder="直接修改答案，保存后生效"></textarea>
+          <div class="modal-edit-actions">
+            <button class="secondary-btn" id="modalRestoreBtn">恢复原答案</button>
+            <button class="primary-btn" id="modalSaveBtn">保存修改</button>
+          </div>
+        </div>
+        <div class="modal-actions"><button class="secondary-btn" id="modalStar">★ 收藏</button><button class="danger-btn" id="modalDeleteBtn">删除题目</button></div>
+      </div>
+    </div>
+
+    <div class="modal hidden" id="addModal">
+      <div class="modal-backdrop" data-close="addModal"></div>
+      <div class="modal-card">
+        <div class="modal-top"><span class="chapter-chip" id="addKicker">我的添加</span><button class="icon-btn" data-close="addModal">×</button></div>
+        <h2 id="addTitleLabel">添加题目</h2>
+        <input id="addTitleInput" class="add-input" type="text" placeholder="题干 / 名词">
+        <textarea id="addAnswerInput" class="add-textarea" rows="7" placeholder="参考答案（换行、编号都会原样保留）"></textarea>
+        <div class="add-row">
+          <label>分类
+            <select id="addCategory"><option value="重点">重点</option><option value="了解">了解</option></select>
+          </label>
+          <label id="addTypeWrap">题型
+            <select id="addType"><option value="简答">简答</option><option value="论述">论述</option><option value="综合">综合</option></select>
+          </label>
+          <label id="addScoreWrap">分值
+            <input id="addScore" type="number" min="0" max="100" value="10">
+          </label>
+        </div>
+        <div class="modal-edit-actions">
+          <button class="secondary-btn" data-close="addModal">取消</button>
+          <button class="primary-btn" id="addSaveBtn">保存到题库</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
