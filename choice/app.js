@@ -73,7 +73,9 @@
     const sel=$('#chapterSelect'); const ch=currentChapter();
     const opts=['<option value="all">全部章节</option>'].concat(chaptersOf(s).map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`)).join('');
     sel.innerHTML=opts; sel.value=chaptersOf(s).includes(ch)?ch:'all';
-    $('#subjNote').textContent=ch==='all'?'先做一遍，再反复清错题。':`当前只练：${ch}`;
+    const active=state.session && !state.session.finished && state.session.subject===s;
+    $('#startBtn').textContent=active?'继续上次练习':'开始顺序练习';
+    $('#subjNote').textContent=active?`上次练到第 ${Math.min(state.session.index+1,state.session.ids.length)} / ${state.session.ids.length} 题，点“继续上次练习”接着做。`:(ch==='all'?'先做一遍，再反复清错题。':`当前只练：${ch}`);
   }
 
   function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
@@ -184,7 +186,11 @@
     $('.subject-grid')?.addEventListener('click',e=>{ const b=e.target.closest('[data-subject]'); if(b) openSubject(b.dataset.subject); });
     $('#resumeBtn').addEventListener('click',()=>{ if(state.session){ showScreen('practice'); renderPractice(); } });
     $('#chapterSelect').addEventListener('change',e=>{ state.chapter[subject]=e.target.value; save(); renderSubject(); });
-    $('#startBtn').addEventListener('click',()=>startSession('seq'));
+    $('#startBtn').addEventListener('click',()=>{
+      const active=state.session && !state.session.finished && state.session.subject===subject;
+      if(active){ showScreen('practice'); renderPractice(); }
+      else startSession('seq');
+    });
     $('#randomBtn').addEventListener('click',()=>startSession('random'));
     $('#wrongPracticeBtn').addEventListener('click',()=>startSession('wrong',true));
     $('#subjWrongBtn').addEventListener('click',()=>{ state.wrongSubject=subject; save(); renderWrong(); showScreen('wrong'); });
@@ -207,5 +213,6 @@
   }
 
   applyTheme(); renderHome(); bind();
+  window.addEventListener('pagehide',save);
   if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js').catch(()=>{}); }
 })();
