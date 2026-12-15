@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f6b4f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="选择题刷题">
+  <title>考研选择题刷题</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-180.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <button class="icon-btn back-btn hidden" id="backBtn" aria-label="返回">‹</button>
+    <div class="brand"><span class="brand-mark">选</span><span id="brandText">选择题刷题</span></div>
+    <button class="icon-btn" id="themeBtn" aria-label="切换主题">☾</button>
+  </header>
+
+  <main id="main">
+    <section class="screen active" id="screen-home">
+      <div class="hero">
+        <div class="kicker">考研选择题 · 错题本</div>
+        <h1>刷题，<br>把错题留下来。</h1>
+        <p class="hero-sub">857 园林生态学 · 中外园林史</p>
+      </div>
+      <div class="subject-grid">
+        <button class="subject-card s857" data-subject="857">
+          <div class="subject-code">857</div>
+          <div class="subject-name">园林生态学</div>
+          <div class="subject-meta" id="meta857">选择题 120 题</div>
+          <div class="subject-arrow">进入 →</div>
+        </button>
+        <button class="subject-card shist" data-subject="history">
+          <div class="subject-code">史</div>
+          <div class="subject-name">中外园林史</div>
+          <div class="subject-meta" id="metahistory">选择题 214 题</div>
+          <div class="subject-arrow">进入 →</div>
+        </button>
+      </div>
+      <div class="home-stats">
+        <div><b id="homeDone">0</b><span>已刷</span></div>
+        <div><b id="homeWrong">0</b><span>错题</span></div>
+        <div><b id="homeAcc">0%</b><span>正确率</span></div>
+      </div>
+      <button class="primary-btn wide hidden" id="resumeBtn">继续上次练习 →</button>
+      <div class="hero-note">做错的题会自动进入错题本；答对的错题保留，方便反复看。</div>
+    </section>
+
+    <section class="screen" id="screen-subject">
+      <div class="page-head">
+        <div><div class="kicker" id="subjKicker">科目</div><h1 id="subjTitle">科目</h1></div>
+        <button class="text-btn" id="subjWrongBtn">错题本 <span id="subjWrongCount">0</span></button>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card"><b id="subjTotal">0</b><span>总题数</span></div>
+        <div class="stat-card"><b id="subjDone">0</b><span>已刷</span></div>
+        <div class="stat-card"><b id="subjWrong">0</b><span>错题</span></div>
+        <div class="stat-card"><b id="subjAcc">0%</b><span>正确率</span></div>
+      </div>
+      <div class="progress-card">
+        <div class="progress-head"><span>刷题进度</span><b id="subjProgressText">0 / 0</b></div>
+        <div class="progress-track"><div class="progress-fill" id="subjProgressBar"></div></div>
+      </div>
+      <label class="select-row"><span>章节筛选</span><select id="chapterSelect"></select></label>
+      <div class="action-grid">
+        <button class="primary-btn" id="startBtn">开始顺序练习</button>
+        <button class="secondary-btn" id="randomBtn">随机练习</button>
+        <button class="secondary-btn" id="wrongPracticeBtn">只做错题</button>
+      </div>
+      <div class="hero-note" id="subjNote">先做一遍，再反复清错题。</div>
+    </section>
+
+    <section class="screen" id="screen-practice">
+      <div class="practice-top">
+        <div class="kicker" id="practiceKicker">练习</div>
+        <div class="progress-head"><span id="practiceProgressText">0 / 0</span><span id="practiceModeText"></span></div>
+        <div class="progress-track"><div class="progress-fill" id="practiceProgressBar"></div></div>
+      </div>
+      <article class="question-card">
+        <div class="question-meta"><span class="chapter-chip" id="practiceChapter">—</span><span id="practiceIndex">1</span></div>
+        <h2 id="questionStem">—</h2>
+        <div class="options" id="options"></div>
+        <div class="feedback hidden" id="feedback"></div>
+        <div class="question-actions">
+          <button class="primary-btn" id="nextBtn">下一题 →</button>
+          <button class="secondary-btn" id="finishPracticeBtn">结束练习</button>
+        </div>
+      </article>
+    </section>
+
+    <section class="screen" id="screen-result">
+      <div class="result-card">
+        <div class="kicker">本次练习</div>
+        <h1 id="resultTitle">做完啦</h1>
+        <div class="result-ring"><b id="resultScore">0%</b><span id="resultDetail">答对 0 / 0</span></div>
+        <div class="result-actions">
+          <button class="primary-btn" id="redoWrongBtn">重做本次错题</button>
+          <button class="secondary-btn" id="backSubjectBtn">返回科目</button>
+        </div>
+        <div class="hero-note">错题已保存到错题本。</div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-wrong">
+      <div class="page-head">
+        <div><div class="kicker">错题本</div><h1>错题重刷</h1></div>
+        <span class="muted" id="wrongTotal">0 题</span>
+      </div>
+      <div class="chips" id="wrongSubjectChips">
+        <button class="chip active" data-wrong-subject="857">857 园林生态学</button>
+        <button class="chip" data-wrong-subject="history">中外园林史</button>
+      </div>
+      <div class="wrong-tools">
+        <button class="primary-btn" id="redoAllWrongBtn">重做全部错题</button>
+        <button class="secondary-btn" id="clearWrongBtn">清空错题</button>
+      </div>
+      <div class="wrong-list" id="wrongList"></div>
+    </section>
+
+    <section class="screen" id="screen-settings">
+      <div class="page-head"><div><div class="kicker">设置</div><h1>数据</h1></div></div>
+      <div class="settings-card">
+        <button class="settings-row" id="exportBtn"><span>导出本地数据</span><b>JSON</b></button>
+        <button class="settings-row" id="importBtn"><span>导入本地数据</span><b>JSON</b></button>
+        <input type="file" id="importFile" accept=".json,application/json" class="hidden">
+      </div>
+      <div class="hero-note">记录只保存在本机浏览器；换设备不会同步。导出后可备份。</div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab active" data-goto="home"><span>⌂</span><b>首页</b></button>
+    <button class="tab" data-goto="wrong"><span>✗</span><b>错题本</b></button>
+    <button class="tab" data-goto="settings"><span>⚙</span><b>设置</b></button>
+  </nav>
+  <div class="toast" id="toast"></div>
+</div>
+<script src="./data.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
